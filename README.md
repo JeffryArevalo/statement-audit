@@ -1,5 +1,7 @@
 # Statement Audit
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/JeffryArevalo/statement-audit)
+
 A free, privacy-first web tool that turns PDF bank/credit-card statements into a
 personal spending audit. Upload one or more statements, get back a 7-tab Excel
 report — and every trace of your data is deleted from the server the moment you

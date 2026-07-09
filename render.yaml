@@ -1,0 +1,9 @@
+# Render Blueprint — one-click deploy config
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: statement-audit
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true
