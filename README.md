@@ -1,11 +1,20 @@
 # Statement Audit
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/JeffryArevalo/statement-audit)
+**Use it now: https://jeffryarevalo.github.io/statement-audit/** — free, no
+account, and your statements never leave your device.
 
-A free, privacy-first web tool that turns PDF bank/credit-card statements into a
-personal spending audit. Upload one or more statements, get back a 7-tab Excel
-report — and every trace of your data is deleted from the server the moment you
-download it.
+A privacy-first web tool that turns PDF bank/credit-card statements into a
+personal spending audit: a 7-tab Excel report covering categories, recurring
+subscriptions, duplicate services, and discretionary spending.
+
+It ships in two forms:
+
+1. **Browser version** (`docs/`, hosted on GitHub Pages) — the entire Python
+   engine runs client-side via [Pyodide](https://pyodide.org) (WebAssembly).
+   There is no backend at all: statements are parsed in the browser tab and
+   generate zero network requests.
+2. **Server version** (`server.py`) — the same pipeline behind a FastAPI
+   upload API, for self-hosting.
 
 ## What the report finds
 
@@ -21,12 +30,17 @@ download it.
 
 ## Privacy model
 
+**Browser version (the hosted site):** nothing is ever uploaded. The analysis
+engine runs in WebAssembly inside the visitor's tab; statements produce zero
+network requests, and closing the tab removes every trace.
+
+**Server version (self-hosted):**
 - Uploaded PDFs are deleted **the moment parsing finishes** — before the report is even built.
 - Extracted transaction data is deleted as soon as the Excel file exists.
 - The Excel file is deleted right after download, on request, or after 30 minutes — whichever comes first.
 - No accounts, no database, no analytics on financial data. Job state lives only in memory.
 
-## Run it locally
+## Run the server version locally
 
 **Windows:** double-click `start.bat` — it installs dependencies, starts the
 server, and opens http://localhost:8000 in your browser.

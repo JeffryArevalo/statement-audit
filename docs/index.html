@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statement Audit — Free Personal Spending Report</title>
+<meta name="description" content="Turn PDF bank or credit card statements into a free Excel spending audit: categories, recurring subscriptions, duplicate services. Runs 100% in your browser — your files never leave your device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #2563EB;
+    --accent-hover: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --ink: #09090B;
+    --ink-muted: #475569;
+    --line: #E2E8F0;
+    --bg: #FAFAFA;
+    --card: #FFFFFF;
+    --ok: #16A34A;
+    --warn: #D97706;
+    --err: #DC2626;
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'IBM Plex Sans', -apple-system, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--ink);
+    font-size: 16px; line-height: 1.6;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+  header {
+    background: var(--card); border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 30;
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .brand svg { color: var(--accent); }
+  .privacy-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+  }
+
+  .hero { text-align: center; padding: 56px 0 8px; }
+  .hero h1 { font-size: clamp(28px, 5vw, 42px); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+  .hero p.sub { color: var(--ink-muted); font-size: 18px; max-width: 620px; margin: 16px auto 0; }
+  .assurance {
+    display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: center;
+    margin: 24px 0 32px; color: var(--ink-muted); font-size: 14px;
+  }
+  .assurance span { display: inline-flex; align-items: center; gap: 7px; }
+  .assurance svg { color: var(--ok); flex: none; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 28px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+
+  .dropzone {
+    border: 2px dashed #CBD5E1; border-radius: var(--radius);
+    padding: 44px 24px; text-align: center; cursor: pointer;
+    transition: border-color 200ms, background-color 200ms;
+  }
+  .dropzone:hover, .dropzone:focus-visible, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dropzone svg { color: var(--accent); margin-bottom: 10px; }
+  .dropzone strong { display: block; font-size: 17px; }
+  .dropzone small { color: var(--ink-muted); }
+
+  .file-list { margin-top: 18px; display: grid; gap: 10px; }
+  .file-row {
+    display: grid; grid-template-columns: 24px 1fr 150px 120px 36px;
+    gap: 12px; align-items: center;
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+    background: #FCFDFF;
+  }
+  .file-row .fname { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-row input, .file-row select {
+    font: inherit; font-size: 14px; padding: 7px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink);
+    width: 100%;
+  }
+  .file-row input:focus, .file-row select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .file-row .remove {
+    background: none; border: none; cursor: pointer; color: var(--ink-muted);
+    width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center;
+    transition: background-color 150ms, color 150ms;
+  }
+  .file-row .remove:hover { background: #FEF2F2; color: var(--err); }
+  .file-row .doc-ico { color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    font: inherit; font-weight: 600; font-size: 16px;
+    background: var(--accent); color: #fff; border: none; cursor: pointer;
+    padding: 13px 28px; border-radius: 10px; min-height: 48px;
+    transition: background-color 200ms;
+  }
+  .btn:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn.secondary:hover:not(:disabled) { background: var(--bg); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; align-items: center; }
+  .actions .note { font-size: 13px; color: var(--ink-muted); }
+
+  .steps { display: grid; gap: 0; margin-top: 6px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; padding: 9px 0; color: var(--ink-muted); font-size: 15px; }
+  .step .dot {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid var(--line); display: grid; place-items: center; background: var(--card);
+    font-size: 12px; font-weight: 600; margin-top: 1px;
+  }
+  .step.active { color: var(--ink); font-weight: 600; }
+  .step.active .dot { border-color: var(--accent); color: var(--accent); }
+  .step.done { color: var(--ink); }
+  .step.done .dot { border-color: var(--ok); background: var(--ok); color: #fff; }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+  .step.active .dot { animation: pulse 1.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .step.active .dot { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+  .engine-note { margin-top: 14px; font-size: 13px; color: var(--ink-muted); }
+  .file-status { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+  .file-status .frow { display: flex; gap: 10px; align-items: baseline; font-size: 14px; flex-wrap: wrap; }
+  .file-status .frow .nm { font-weight: 500; }
+  .file-status .frow .msg { color: var(--ink-muted); }
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .tag.ok { background: #F0FDF4; color: var(--ok); }
+  .tag.warn { background: #FFFBEB; color: var(--warn); }
+  .tag.err { background: #FEF2F2; color: var(--err); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 22px 0; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: #FCFDFF; }
+  .stat .v { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .stat .v.red { color: var(--err); }
+  .stat .k { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+  .alert {
+    display: flex; gap: 12px; border-radius: 10px; padding: 14px 16px; font-size: 15px; margin-top: 8px;
+  }
+  .alert.err-box { background: #FEF2F2; color: #7F1D1D; }
+  .alert svg { flex: none; margin-top: 2px; }
+
+  section.info { padding: 44px 0 0; }
+  section.info h2 { font-size: 24px; letter-spacing: -0.01em; margin-bottom: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .grid3 .card { padding: 22px; }
+  .grid3 h3 { font-size: 16px; margin: 10px 0 6px; }
+  .grid3 p { font-size: 14px; color: var(--ink-muted); }
+  .grid3 svg { color: var(--accent); }
+  ul.tabs-list { list-style: none; display: grid; gap: 8px; font-size: 15px; }
+  ul.tabs-list li { display: flex; gap: 10px; align-items: baseline; }
+  ul.tabs-list li strong { min-width: 210px; display: inline-block; }
+  ul.tabs-list li span { color: var(--ink-muted); font-size: 14px; }
+
+  footer {
+    margin-top: 64px; border-top: 1px solid var(--line); background: var(--card);
+    padding: 28px 0 40px; font-size: 13px; color: var(--ink-muted);
+  }
+  footer p { max-width: 760px; margin-top: 10px; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    .file-row { grid-template-columns: 24px 1fr 36px; }
+    .file-row input, .file-row select { grid-column: 2 / -1; }
+    ul.tabs-list li { flex-direction: column; gap: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      Statement Audit
+    </div>
+    <span class="privacy-chip">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      100% in your browser
+    </span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <h1>See where your money actually goes</h1>
+    <p class="sub">Pick one or more bank or credit card statements (PDF). Get a detailed
+    Excel spending audit: categories, recurring subscriptions, duplicate services, and the charges worth a second look.</p>
+    <div class="assurance" role="list">
+      <span role="listitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Free — no account, no upload</span>
+      <span role="listitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Files never leave your device</span>
+      <span role="listitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> No server, no tracking, no AI training</span>
+    </div>
+  </div>
+
+  <!-- ============ UPLOAD VIEW ============ -->
+  <div id="view-upload" class="card">
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose PDF statement files or drag and drop them here">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <strong>Drop PDF statements here, or click to browse</strong>
+      <small>Up to 20 files, 15 MB each · text-based PDFs (not scanned images)</small>
+    </div>
+    <input type="file" id="file-input" accept="application/pdf,.pdf" multiple class="hidden" aria-hidden="true">
+
+    <div id="file-list" class="file-list" aria-live="polite"></div>
+
+    <div class="actions">
+      <button id="run-btn" class="btn" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        Run my audit
+      </button>
+      <span class="note">Everything runs locally in this tab — your statements are never uploaded anywhere.</span>
+    </div>
+    <div id="upload-error" class="alert err-box hidden" role="alert"></div>
+  </div>
+
+  <!-- ============ PROGRESS VIEW ============ -->
+  <div id="view-progress" class="card hidden" aria-live="polite">
+    <h2 style="font-size:20px; margin-bottom:14px;">Auditing your statements…</h2>
+    <div id="steps" class="steps"></div>
+    <p id="engine-note" class="engine-note hidden">First visit downloads the analysis engine (~15 MB). It's cached — future runs start instantly.</p>
+    <div id="file-status" class="file-status hidden"></div>
+  </div>
+
+  <!-- ============ RESULTS VIEW ============ -->
+  <div id="view-results" class="card hidden">
+    <h2 style="font-size:22px;">Your audit is ready</h2>
+    <p id="results-period" style="color:var(--ink-muted); font-size:15px; margin-top:2px;"></p>
+    <div id="stats" class="stats"></div>
+    <div id="parse-notes" class="file-status hidden"></div>
+    <div class="actions">
+      <button id="download-btn" class="btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Download Excel report
+      </button>
+      <button id="restart-btn" class="btn secondary">Start over</button>
+      <span class="note">Nothing was uploaded — close this tab and every trace is gone.</span>
+    </div>
+  </div>
+
+  <!-- ============ ERROR VIEW ============ -->
+  <div id="view-error" class="card hidden">
+    <div class="alert err-box" role="alert">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+      <span id="error-text"></span>
+    </div>
+    <div id="error-files" class="file-status hidden"></div>
+    <div class="actions">
+      <button id="retry-btn" class="btn secondary">Start over</button>
+    </div>
+  </div>
+
+  <!-- ============ INFO SECTIONS ============ -->
+  <section class="info">
+    <h2>How it works</h2>
+    <div class="grid3">
+      <div class="card">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <h3>1 · Pick statements</h3>
+        <p>Download PDF statements from your bank's website and drop them here. Multiple cards and months at once give the best results.</p>
+      </div>
+      <div class="card">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <h3>2 · Analysis on your device</h3>
+        <p>Every transaction is extracted, categorized, and scanned for recurring subscriptions, duplicate services across cards, and discretionary spending — right here in your browser.</p>
+      </div>
+      <div class="card">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <h3>3 · Get your report</h3>
+        <p>A 7-tab Excel workbook saves straight to your device. Since nothing was ever uploaded, there's nothing to delete.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="info">
+    <h2>What's in the report</h2>
+    <div class="card">
+      <ul class="tabs-list">
+        <li><strong>Summary</strong><span>totals per account, spend by category, top merchants, alerts</span></li>
+        <li><strong>All Transactions</strong><span>every charge, color-coded and filterable</span></li>
+        <li><strong>Subscriptions &amp; Recurring</strong><span>every recurring charge with its estimated annual cost</span></li>
+        <li><strong>Duplicate Subscriptions</strong><span>the same service billed on more than one card, with estimated yearly waste</span></li>
+        <li><strong>Discretionary Spending</strong><span>streaming, retail, fitness &amp; other charges worth a "keep / reduce / cancel" pass</span></li>
+        <li><strong>Needs Review</strong><span>transactions the analyzer wasn't sure how to classify</span></li>
+        <li><strong>Raw Data</strong><span>the full extracted dataset, if you want to build your own analysis</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="info">
+    <h2>Privacy, in plain words</h2>
+    <div class="card">
+      <ul class="tabs-list">
+        <li><strong>No uploads, ever</strong><span>the analysis engine (Python compiled to WebAssembly) runs inside this browser tab; your PDFs are read locally and never transmitted</span></li>
+        <li><strong>No server</strong><span>this is a static page — there is no backend that could store, log, or see your data</span></li>
+        <li><strong>No accounts, no tracking</strong><span>no sign-up, no analytics on your financial data, and your data is never used to train anything</span></li>
+        <li><strong>Verifiable</strong><span>the page is open source — check the code or watch the network tab: your statements generate zero network requests</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <strong>Disclaimer.</strong>
+    <p>Statement Audit is a free, automated informational tool. It is not financial, tax, legal, or investment advice, and it is not a substitute for a qualified professional. Transaction extraction and categorization are automated and may contain errors or omissions — always verify against your original statements before acting. The service is provided “as is”, without warranties of any kind, and its operators accept no liability for decisions made based on its output.</p>
+    <p>Works best with text-based PDF statements from major banks. Scanned, image-only, or password-protected PDFs are not supported.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.2/full/pyodide.js"></script>
+<script>
+(function () {
+  const MAX_FILES = 20, MAX_MB = 15;
+  const PIPELINE_FILES = [
+    "ingest_pdf.py", "normalize_transactions.py", "categorize_transactions.py",
+    "detect_recurring.py", "detect_duplicates.py", "flag_personal.py",
+    "merge_analysis.py", "build_report.py"
+  ];
+  const STEP_NAMES = [
+    "Preparing analysis engine", "Reading statements", "Merging transactions",
+    "Categorizing spending", "Finding recurring subscriptions",
+    "Checking for duplicate services", "Flagging discretionary spending",
+    "Compiling results", "Building Excel report"
+  ];
+  const $ = (id) => document.getElementById(id);
+  const views = ["view-upload", "view-progress", "view-results", "view-error"];
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  let picked = [];              // {file, account, type, status, transactions, message}
+  let reportBytes = null;
+  let enginePromise = null;
+
+  function show(view) {
+    views.forEach(v => $(v).classList.toggle("hidden", v !== view));
+  }
+
+  // ---------- file picking ----------
+  const dz = $("dropzone"), input = $("file-input");
+  dz.addEventListener("click", () => input.click());
+  dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+  ["dragover", "dragenter"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+  input.addEventListener("change", () => { addFiles(input.files); input.value = ""; });
+
+  function addFiles(fileList) {
+    const err = $("upload-error");
+    err.classList.add("hidden");
+    for (const f of fileList) {
+      if (picked.length >= MAX_FILES) { return fail(`Limit is ${MAX_FILES} files.`); }
+      if (!/\.pdf$/i.test(f.name)) { return fail(`“${f.name}” is not a PDF.`); }
+      if (f.size > MAX_MB * 1024 * 1024) { return fail(`“${f.name}” is over ${MAX_MB} MB.`); }
+      if (picked.some(p => p.file.name === f.name && p.file.size === f.size)) continue;
+      picked.push({ file: f, account: f.name.replace(/\.pdf$/i, ""), type: "credit", status: "pending", transactions: 0 });
+    }
+    renderFiles();
+    function fail(msg) { err.textContent = msg; err.classList.remove("hidden"); }
+  }
+
+  function renderFiles() {
+    const list = $("file-list");
+    list.innerHTML = "";
+    picked.forEach((p, i) => {
+      const row = document.createElement("div");
+      row.className = "file-row";
+      row.innerHTML =
+        '<svg class="doc-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>' +
+        '<span class="fname"></span>' +
+        '<input type="text" aria-label="Account nickname" placeholder="Account nickname">' +
+        '<select aria-label="Account type"><option value="credit">Credit card</option><option value="checking">Checking</option><option value="savings">Savings</option><option value="debit">Debit</option></select>' +
+        '<button class="remove" aria-label="Remove file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>';
+      row.querySelector(".fname").textContent = p.file.name;
+      const nick = row.querySelector("input");
+      nick.value = p.account;
+      nick.addEventListener("input", () => { p.account = nick.value; });
+      const sel = row.querySelector("select");
+      sel.value = p.type;
+      sel.addEventListener("change", () => { p.type = sel.value; });
+      row.querySelector(".remove").addEventListener("click", () => { picked.splice(i, 1); renderFiles(); });
+      list.appendChild(row);
+    });
+    $("run-btn").disabled = picked.length === 0;
+  }
+
+  // ---------- engine (Pyodide) ----------
+  function getEngine() {
+    if (!enginePromise) {
+      enginePromise = (async () => {
+        const py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.2/full/" });
+        await py.loadPackage("micropip");
+        const mp = py.pyimport("micropip");
+        await mp.install(["Pillow", "openpyxl", "python-dateutil", "charset-normalizer"]);
+        // deps:false — pdfminer.six would pull in `cryptography`, which is not
+        // usable here; a stub below raises a clean error for encrypted PDFs.
+        await mp.install.callKwargs("pdfminer.six==20221105", { deps: false });
+        await mp.install.callKwargs("pdfplumber==0.9.0", { deps: false });
+        mp.destroy();
+
+        py.runPython(`
+import sys, types, io, os, json, runpy, contextlib, traceback
+
+def _stub_cryptography():
+    if 'cryptography' in sys.modules:
+        return
+    def _unsupported(*a, **k):
+        raise RuntimeError("Password-protected PDFs are not supported")
+    class _NS:
+        def __getattr__(self, name):
+            return _unsupported
+    mods = {
+        'cryptography': types.ModuleType('cryptography'),
+        'cryptography.hazmat': types.ModuleType('cryptography.hazmat'),
+        'cryptography.hazmat.backends': types.ModuleType('cryptography.hazmat.backends'),
+        'cryptography.hazmat.primitives': types.ModuleType('cryptography.hazmat.primitives'),
+        'cryptography.hazmat.primitives.ciphers': types.ModuleType('cryptography.hazmat.primitives.ciphers'),
+    }
+    mods['cryptography.hazmat.backends'].default_backend = lambda: None
+    c = mods['cryptography.hazmat.primitives.ciphers']
+    c.Cipher = _unsupported
+    c.algorithms = _NS()
+    c.modes = _NS()
+    sys.modules.update(mods)
+
+_stub_cryptography()
+
+def run_tool(script, argv):
+    os.chdir('/job')
+    sys.argv = [script] + list(argv)
+    buf = io.StringIO()
+    code = 0
+    try:
+        with contextlib.redirect_stdout(buf):
+            runpy.run_path(f'/pipeline/{script}', run_name='__main__')
+    except SystemExit as e:
+        code = int(e.code or 0)
+    except Exception:
+        return json.dumps({"code": 1, "payload": {"error": traceback.format_exc(limit=1)}})
+    out = buf.getvalue()
+    payload = {}
+    if '{' in out:
+        try: payload = json.loads(out[out.index('{'):])
+        except Exception: pass
+    return json.dumps({"code": code, "payload": payload})
+
+def reset_job():
+    import shutil
+    shutil.rmtree('/job', ignore_errors=True)
+    os.makedirs('/job/.tmp', exist_ok=True)
+    os.makedirs('/job/uploads', exist_ok=True)
+`);
+
+        py.FS.mkdirTree("/pipeline");
+        await Promise.all(PIPELINE_FILES.map(async (name) => {
+          const res = await fetch("py/" + name);
+          if (!res.ok) throw new Error("Could not load engine component " + name);
+          py.FS.writeFile("/pipeline/" + name, await res.text());
+        }));
+        return py;
+      })();
+      enginePromise.catch(() => { enginePromise = null; });  // allow retry after failure
+    }
+    return enginePromise;
+  }
+
+  const runTool = (py, script, argv) => JSON.parse(py.globals.get("run_tool")(script, argv));
+
+  // ---------- audit run ----------
+  $("run-btn").addEventListener("click", runAudit);
+
+  async function runAudit() {
+    $("run-btn").disabled = true;
+    show("view-progress");
+    renderSteps(0);
+    $("engine-note").classList.remove("hidden");
+    $("file-status").classList.add("hidden");
+
+    let py;
+    try {
+      py = await getEngine();
+    } catch (e) {
+      return failRun("Could not load the analysis engine. Check your internet connection and try again. (" + (e.message || e) + ")");
+    }
+    $("engine-note").classList.add("hidden");
+
+    try {
+      py.globals.get("reset_job")();
+
+      // Step 1: ingest each PDF
+      renderSteps(1); await sleep(30);
+      let parsedAny = false;
+      for (let i = 0; i < picked.length; i++) {
+        const p = picked[i];
+        const stored = `upload_${i + 1}.pdf`;
+        py.FS.writeFile("/job/uploads/" + stored, new Uint8Array(await p.file.arrayBuffer()));
+        const account = (p.account || "").replace(/[^\w\s\-\.]/g, "").slice(0, 60) || `Statement ${i + 1}`;
+        const r = runTool(py, "ingest_pdf.py", ["--file", "uploads/" + stored, "--account", account, "--type", p.type]);
+        const count = r.payload.transaction_count || 0;
+        if (r.code === 0 && !r.payload.error && count > 0) {
+          parsedAny = true;
+          Object.assign(p, { status: "parsed", transactions: count });
+        } else if (r.code === 0 && !r.payload.error) {
+          Object.assign(p, { status: "empty", message: "No transactions found. It may be a scanned image or an unsupported layout." });
+        } else {
+          let msg = r.payload.error || "Could not read this PDF.";
+          if (/password|encrypt/i.test(msg)) msg = "This PDF is password-protected. Remove the password and try again.";
+          if (msg.length > 160) msg = "Could not read this PDF (unsupported format).";
+          Object.assign(p, { status: "failed", message: msg });
+        }
+        updateFileStatus("file-status");
+        await sleep(30);
+      }
+      py.runPython("import shutil; shutil.rmtree('/job/uploads', ignore_errors=True)");
+
+      if (!parsedAny) {
+        return failRun("None of the selected files could be read. Statement Audit works with text-based PDF statements (not scanned images). Nothing was uploaded or retained.");
+      }
+
+      // Steps 2–7: analysis chain
+      const chain = [
+        [2, "normalize_transactions.py", ["--input-dir", ".tmp", "--output", ".tmp/normalized.json"]],
+        [3, "categorize_transactions.py", ["--input", ".tmp/normalized.json", "--output", ".tmp/categorized.json"]],
+        [4, "detect_recurring.py", ["--input", ".tmp/categorized.json", "--output", ".tmp/analysis_recurring.json"]],
+        [5, "detect_duplicates.py", ["--input", ".tmp/analysis_recurring.json", "--output", ".tmp/analysis_duplicates.json"]],
+        [6, "flag_personal.py", ["--input", ".tmp/analysis_duplicates.json", "--output", ".tmp/analysis_flagged.json"]],
+        [7, "merge_analysis.py", ["--flagged", ".tmp/analysis_flagged.json", "--output", ".tmp/analysis_final.json", "--summary", ".tmp/audit_summary.json"]],
+      ];
+      for (const [idx, script, argv] of chain) {
+        renderSteps(idx); await sleep(30);
+        const r = runTool(py, script, argv);
+        if (r.code !== 0 || r.payload.error) {
+          return failRun(`Processing failed at step "${STEP_NAMES[idx]}". Nothing was uploaded or retained.`);
+        }
+      }
+
+      // Step 8: build the Excel report
+      renderSteps(8); await sleep(30);
+      const summary = JSON.parse(py.FS.readFile("/job/.tmp/audit_summary.json", { encoding: "utf8" }));
+      const period = formatPeriod(summary);
+      const r = runTool(py, "build_report.py", [
+        "--input", ".tmp/analysis_final.json", "--output", "report.xlsx",
+        "--title", "Personal Spending Audit", "--period", period,
+      ]);
+      if (r.code !== 0 || r.payload.error) {
+        return failRun("Report generation failed. Nothing was uploaded or retained.");
+      }
+      reportBytes = py.FS.readFile("/job/report.xlsx");
+      py.globals.get("reset_job")();  // wipe transaction data from engine memory
+
+      renderResults(summary, period);
+    } catch (e) {
+      failRun("Unexpected error: " + (e.message || e));
+    }
+  }
+
+  function failRun(msg) {
+    $("error-text").textContent = msg;
+    updateFileStatus("error-files");
+    show("view-error");
+  }
+
+  // ---------- rendering ----------
+  function renderSteps(activeIdx) {
+    const el = $("steps");
+    el.innerHTML = "";
+    STEP_NAMES.forEach((name, i) => {
+      const s = document.createElement("div");
+      const state = i < activeIdx ? "done" : (i === activeIdx ? "active" : "");
+      s.className = "step " + state;
+      s.innerHTML = '<span class="dot">' +
+        (state === "done"
+          ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+          : (i + 1)) +
+        '</span><span></span>';
+      s.querySelector("span:last-child").textContent = name;
+      el.appendChild(s);
+    });
+  }
+
+  function fileStatusHTML(files) {
+    return files.filter(f => f.status && f.status !== "pending").map(f => {
+      const tag = f.status === "parsed"
+        ? `<span class="tag ok">${f.transactions} transactions</span>`
+        : (f.status === "empty" ? '<span class="tag warn">nothing found</span>' : '<span class="tag err">could not read</span>');
+      const msg = f.message ? `<span class="msg">${escapeHtml(f.message)}</span>` : "";
+      return `<div class="frow"><span class="nm">${escapeHtml(f.file.name)}</span>${tag}${msg}</div>`;
+    }).join("");
+  }
+
+  function updateFileStatus(containerId) {
+    const el = $(containerId);
+    const html = fileStatusHTML(picked);
+    el.innerHTML = html;
+    el.classList.toggle("hidden", !html);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function prettyDate(iso) {
+    const d = new Date(iso + "T00:00:00");
+    return isNaN(d) ? (iso || "") : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function formatPeriod(summary) {
+    const dr = summary.date_range || {};
+    return dr.from && dr.to ? `${prettyDate(dr.from)} - ${prettyDate(dr.to)}` : "";
+  }
+
+  function money(n) {
+    return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  }
+
+  function renderResults(summary, period) {
+    $("results-period").textContent = period ? "Statement period: " + period : "";
+    const dupGroups = summary.duplicate_groups || [];
+    const dupWaste = dupGroups.reduce((a, g) => a + (g.annual_waste_est || 0), 0);
+    const tiles = [
+      [summary.total_transactions || 0, "transactions analyzed"],
+      [money(Math.abs(summary.total_spend || 0)), "total spending"],
+      [(summary.recurring_series || []).length, "recurring subscriptions"],
+      [dupGroups.length, "possible duplicate services", dupGroups.length > 0],
+      [money(dupWaste) + "/yr", "potential duplicate waste", dupWaste > 0],
+      [(summary.personal_flags || {}).count || 0, "discretionary charges flagged"]
+    ];
+    $("stats").innerHTML = tiles.map(([v, k, red]) =>
+      `<div class="stat"><div class="v ${red ? "red" : ""}">${v}</div><div class="k">${k}</div></div>`).join("");
+    const pn = $("parse-notes");
+    const html = fileStatusHTML(picked.filter(f => f.status !== "parsed"));
+    pn.innerHTML = html;
+    pn.classList.toggle("hidden", !html);
+    show("view-results");
+  }
+
+  // ---------- download / reset ----------
+  $("download-btn").addEventListener("click", () => {
+    if (!reportBytes) return;
+    const blob = new Blob([reportBytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Spending_Audit_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  });
+
+  function reset() {
+    picked = [];
+    reportBytes = null;
+    renderFiles();
+    $("upload-error").classList.add("hidden");
+    $("run-btn").disabled = true;
+    show("view-upload");
+  }
+  $("restart-btn").addEventListener("click", reset);
+  $("retry-btn").addEventListener("click", reset);
+})();
+</script>
+</body>
+</html>
