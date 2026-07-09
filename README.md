@@ -26,6 +26,11 @@ download it.
 
 ## Run it locally
 
+**Windows:** double-click `start.bat` — it installs dependencies, starts the
+server, and opens http://localhost:8000 in your browser.
+
+**Any OS:**
+
 ```bash
 pip install -r requirements.txt
 uvicorn server:app --host 0.0.0.0 --port 8000
