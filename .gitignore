@@ -1,0 +1,19 @@
+# Runtime artifacts — never commit user data
+.tmp/
+output/
+jobs/
+*.pdf
+*.xlsx
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment / secrets
+.env
+
+# OS noise
+.DS_Store
+Thumbs.db
